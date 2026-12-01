@@ -1,0 +1,39 @@
+squash:
+  url: ""
+  token: ""
+  poll_interval: 10  # 轮询间隔秒数
+  iteration_id: 
+
+# 项目名称与 Git 仓库 URL 的映射字典
+repositories:
+  Demo: # 填写项目名称
+    git_url: ""
+    branch: "main"
+
+runner:
+  workspace_base: "workspaces"     # 相对项目根目录
+  reports_base: "reports"         # 相对项目根目录
+  docker_image: "longgerlee/testsynapse-runner:latest"
+  max_concurrent_containers: 4    # 硬顶上限
+  # 💡 动态并发阶梯区间策略（格式：最大用例数 -> 启动容器数）
+  # 含义：用例数 <= 50 时起 1 个容器；<= 100 时起 2 个；<= 150 时起 3 个；超过则受限于 max_concurrent_containers
+  concurrency_tiers:
+    - max_cases: 50
+      containers: 1
+    - max_cases: 100
+      containers: 2
+    - max_cases: 150
+      containers: 3
+
+# AI 智能分析与自愈配置开关
+ai_engine:
+  enabled: False                    # 是否启用 AI 故障分析
+  provider: "openai"               # 模型服务商 (openai / qwen / deepseek 等)
+  api_key: "your-ai-api-key"
+  base_url: "https://api.openai.com/v1"
+  model_name: "gpt-4o"
+  
+  auto_heal:
+    enabled: False                 # 是否允许 AI 自动修复脚本并 Commit (初始建议关闭，调试成熟后再开启)
+    max_retry_rounds: 2            # AI 修复最大尝试轮数
+    auto_commit_to_git: false      # 验证通过后是否自动 push 到 GitLab
