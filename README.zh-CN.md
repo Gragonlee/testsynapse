@@ -221,11 +221,17 @@ TestSynapse 采用 Agent 驱动的执行编排架构，连接测试管理平台�
 | Docker Runner | 隔离执行环境与容器生命周期管理 |
 | Playwright | 浏览器自动化测试执行 |
 
-* 总体架构图
-* 业务流程图
-* 执行时序图
-* Docker 动态调度设计图
+### 总体架构图
+![TestSynapse 总体架构图](docs/screenshots/TestSynapse%20总体架构图.png)
 
+### 业务流程图
+![TestSynapse 业务流程图](docs/screenshots/TestSynapse业务流程图.png)
+
+### 执行时序图
+![TestSynapse 执行时序图](docs/screenshots/TestSynapse%20执行时序图.png)
+
+### Docker 动态调度设计图
+![TestSynapse 执行时序图](docs/screenshots/TestSynapse%20Docker动态调度设计图.png)
 > 更多架构细节请参考：架构设计文档。
 
 ---
