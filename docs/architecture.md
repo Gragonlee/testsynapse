@@ -795,7 +795,7 @@ TestSynapse 希望让自动化测试从单纯的脚本执行，逐步走向可�
 ---
 
 ## Related Documents
-* [README](README.md)
-* [README.zh-CN](README.zh-CN.md)
-* [User Guide](docs/user-guide.md)
-* [FAQ](docs/faq.md)
+* [README](../../README.md)
+* [README.zh-CN](../../README.zh-CN.md)
+* [User Guide](./user-guide.md)
+* [FAQ](./faq.md)
