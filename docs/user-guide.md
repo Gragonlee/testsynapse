@@ -89,11 +89,10 @@ TestSynapse 通过 Squash TM API 获取项目、测试用例和测试计划等�
 6. 设置 Token 有效期并完成创建。
 7. 复制并妥善保存生成的 Token。
 
-**截图占位：**
-- [截图占位：Squash TM 用户个人设置入口]
-- [截图占位：Personal API tokens 页面]
-- [截图占位：创建 API Token 及权限配置]
-- [截图占位：Token 创建成功页面]
+![获取squash-token](./screenshots/01-get-squash-token.png)
+![获取squash-token](./screenshots/02-get-squash-token.png)
+![获取squash-token](./screenshots/03-get-squash-token.png)
+![获取squash-token](./screenshots/04-get-squash-token.png)
 
 > 注意：API Token 通常只在创建时完整展示，请及时保存。Token 属于敏感凭据，不要提交到 Git 仓库或公开分享。
 
@@ -145,10 +144,9 @@ ssh-keygen -t ed25519 -C "testsynapse"
 3. 根据项目权限和 GitLab 版本，在项目的 Deploy Keys 或其他适用的 SSH Key 配置入口添加公钥。
 4. 如果使用 Deploy Key，建议只开启读取权限。
 
-**截图占位：**
-- [截图占位：生成 SSH Key]
-- [截图占位：查看 SSH 公钥]
-- [截图占位：GitLab 配置 Deploy Key]
+
+![配置Gitlab key](./screenshots/05-gitlab-ssh-key.png)
+
 
 ### 3.3 验证 SSH 连接
 
@@ -210,9 +208,8 @@ git@gitlab.example.com:group/test-demo.git
 
 > 注意：以上 YAML 展示的是配置结构示例。实际部署时，请以当前仓库提供的 `config.yaml` 模板和字段定义为准，不要直接覆盖项目已有的其他配置项。
 
-**截图占位：**
-- [截图占位：config.yaml 配置文件]
-- [截图占位：Squash TM 和 GitLab 配置示例]
+
+![config配置](./screenshots/06-config-yaml.png)
 
 ### 4.2 检查配置
 
@@ -275,10 +272,9 @@ tail -f log/agent.log
 - 新增用例：本次同步新发现并创建的测试用例数量。
 - 更新用例：本次同步更新的已有测试用例数量。
 
-**截图占位：**
-- [截图占位：Agent 启动成功]
-- [截图占位：Agent 资产同步日志]
-- [截图占位：Squash TM 中同步后的测试用例及业务步骤]
+![Agent启动日志](./screenshots/07-sync-assets.png)
+![Agent启动日志](./screenshots/08-sync-assets.png)
+![Agent启动日志](./screenshots/08-sync-assets_01.png)
 
 ### 5.3 验证同步结果
 
@@ -307,9 +303,7 @@ TestSynapse 以 Squash TM 的测试计划为执行入口，Agent 会根据测试
 
 Folder 用于组织和管理测试活动，可以根据项目、业务模块或测试阶段进行划分。
 
-**截图占位：**
-- [截图占位：Executions 菜单入口]
-- [截图占位：创建 Folder]
+![创建Folder](./screenshots/09-create-folder.png)
 
 ### 6.2 创建 Campaign
 
@@ -323,9 +317,8 @@ Campaign 用于组织一次测试活动，可以根据测试版本、测试轮�
 - V2.0 版本验收测试
 - 每日自动化回归测试
 
-**截图占位：**
-- [截图占位：创建 Campaign]
-- [截图占位：Campaign 创建完成]
+![创建Campaign](./screenshots/10-create-campaign.png)
+![创建Campaign](./screenshots/11-create-campaign.png)
 
 ### 6.3 创建 Iteration
 
@@ -339,9 +332,8 @@ Iteration 用于组织一次具体的测试执行迭代。在 TestSynapse 中，
 - 第二轮回归测试
 - 发布前最终验证
 
-**截图占位：**
-- [截图占位：创建 Iteration]
-- [截图占位：Iteration 创建完成]
+![创建 Iteration](./screenshots/12-create-iteration.png)
+![创建 Iteration](./screenshots/13-create-iteration.png)
 
 > 说明：Folder、Campaign 和 Iteration 是 Squash TM 的原生菜单及业务对象。TestSynapse 基于这些对象组织和识别测试执行任务。
 
@@ -368,11 +360,10 @@ Execution plan 用于组织本次测试迭代中需要执行的测试用例。
 
 可以根据实际测试需求，将多个自动化测试用例关联到同一个 Execution plan。
 
-**截图占位：**
-- [截图占位：打开 Execution plan]
-- [截图占位：点击 Associate test cases]
-- [截图占位：选择待关联测试用例]
-- [截图占位：测试用例关联完成]
+![关联测试用例](./screenshots/14-associate-testcases.png)
+![关联测试用例](./screenshots/15-associate-testcases.png)
+![关联测试用例](./screenshots/16-associate-testcases.png)
+![关联测试用例](./screenshots/17-associate-testcases.png)
 
 ### 7.3 检查 Automated Reference
 
@@ -410,9 +401,10 @@ TestSynapse Agent 会持续发现符合执行条件的任务，并根据任务�
 
 Agent 发现符合条件的任务后，会启动对应的自动化测试执行流程。
 
-**截图占位：**
-- [截图占位：配置实时执行任务]
-- [截图占位：实时任务被 Agent 发现]
+如果需要再次执行，则需要将已执行完成的测试任务中status状态置为非Finished即可触发立即执行
+
+![Agent执行任务](./screenshots/18-execution-result.png)
+![Agent执行任务](./screenshots/26-Set_up_real-time_or_scheduled_tasks.png)
 
 ### 8.2 定时执行
 
@@ -432,9 +424,8 @@ EXEC_TIME: 2026-12-02T10:30:00
 
 请按照 TestSynapse 当前实现所要求的日期时间格式填写。
 
-**截图占位：**
-- [截图占位：设置定时执行时间]
-- [截图占位：定时任务配置完成]
+![Agent定时任务](./screenshots/27-Set_up_real-time_or_scheduled_tasks.png.png)
+![Agent定时任务](./screenshots/28-Set_up_real-time_or_scheduled_tasks.png.png)
 
 > 注意：`EXEC_TIME` 是 TestSynapse 定义的任务调度约定，并非 Squash TM 的通用原生字段。请以当前版本的实现为准，特别留意部署环境的时区设置及任务状态要求。
 
@@ -452,9 +443,7 @@ EXEC_TIME: 2026-12-02T10:30:00
 
 根据执行记录确认任务是否已经完成，以及执行状态是否符合预期。
 
-**截图占位：**
-- [截图占位：Automated suites 页面]
-- [截图占位：自动化测试执行记录]
+![Agent执行结果](./screenshots/19-html-report.png)
 
 ### 9.2 查看 DETAILS
 
@@ -462,9 +451,8 @@ EXEC_TIME: 2026-12-02T10:30:00
 
 TXT 内容主要用于查看自动化测试执行过程及测试结果，便于快速定位失败用例。
 
-**截图占位：**
-- [截图占位：点击 DETAILS]
-- [截图占位：TXT 执行详情]
+![Details](./screenshots/20-html-report.png)
+![Details](./screenshots/21-html-report.png)
 
 ### 9.3 查看 REPORT
 
@@ -472,9 +460,8 @@ TXT 内容主要用于查看自动化测试执行过程及测试结果，便于�
 
 HTML 报告可以提供更直观的测试执行结果展示。
 
-**截图占位：**
-- [截图占位：点击 REPORT]
-- [截图占位：HTML 测试报告]
+![Report](./screenshots/22-html-report.png)
+![Report](./screenshots/23-html-report.png)
 
 ### 9.4 配置 HTML 文件预览
 
@@ -490,9 +477,8 @@ HTML 报告可以提供更直观的测试执行结果展示。
 
 如果当前版本提供该配置项，可以根据实际需要开启 HTML 文件预览。
 
-**截图占位：**
-- [截图占位：进入 System parameters]
-- [截图占位：Enable preview of HTML, PDF, and SVG files 配置]
+![配置html文件打开](./screenshots/24-ennable_preview_of_HTML.png)
+![配置html文件打开](./screenshots/25-ennable_preview_of_HTML.png.png)
 
 > 注意：该配置项的名称和入口可能因 Squash TM 版本及部署方式不同而有所差异。请以实际部署版本的管理界面为准。
 
