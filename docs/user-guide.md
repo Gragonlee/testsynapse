@@ -551,4 +551,4 @@ TestSynapse 将 Squash TM 的测试计划管理能力与 GitLab 自动化测试�
 - [Architecture](./architecture.md)
 - [FAQ](./faq.md)
 
-项目地址：[TestSynapse](https://github.com/longgerlee/TestSynapse)
+项目地址：[TestSynapse](https://github.com/Gragonlee/testsynapse))
