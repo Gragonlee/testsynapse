@@ -1,3 +1,10 @@
+🌐 **Documentation**
+- [简体中文](README.zh-CN.md) | [English](README.md)
+- [User Guide](docs/user-guide.md)
+- [Architecture](docs/architecture.md)
+- [FAQ](docs/faq.md)
+
+
 # TestSynapse 用户操作指南
 
 本文档介绍如何部署并配置 TestSynapse，以及如何通过 Squash TM 创建自动化测试任务、触发测试执行和查看测试结果。
