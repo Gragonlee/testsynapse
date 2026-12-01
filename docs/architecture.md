@@ -142,16 +142,8 @@ TestSynapse 不替代 Playwright、Pytest 等自动化测试框架，也不要�
 
 ### 3.1 Architecture Overview Diagram
 
-> **【总体架构图占位】**  
-> 此处放置 TestSynapse 总体架构图。
+![TestSynapse 总体架构图](./screenshots/TestSynapse%20总体架构图.png)
 
-建议图片重点展示：
-* Squash TM 与 GitLab 的职责边界。
-* TestSynapse Agent 的编排中心角色。
-* Workspace 的本地代码复用机制。
-* Docker Runner 的容器化执行结构。
-* Playwright 的实际执行位置。
-* 执行结果从 Runner 经 Agent 返回 Squash TM 的反馈链路。
 
 整体架构由以下部分组成：
 * **GitLab**：自动化测试资产管理。
@@ -390,15 +382,8 @@ TestSynapse 不重新实现测试框架，也不负责替代测试用例中的�
 
 ### 5.1 Business Workflow Diagram
 
-> **【业务流程图占位】**  
-> 此处放置 TestSynapse 业务流程图。
+![TestSynapse 业务流程图](./screenshots/TestSynapse业务流程图.png)
 
-建议重点展示五个阶段：
-1. 自动化资产同步。
-2. 测试计划创建。
-3. Agent 任务调度。
-4. Docker 容器执行。
-5. 执行结果反馈。
 
 ### 5.2 Phase 1 — Automation Asset Synchronization
 `GitLab → Agent → Squash TM`
@@ -481,17 +466,8 @@ Docker Runner 负责实际执行，Agent 负责整体执行过程的组织和协
 
 ### 6.1 Execution Sequence Diagram
 
-> **【执行时序图占位】**  
-> 此处放置 TestSynapse 执行时序图。
+![TestSynapse 执行时序图](./screenshots/TestSynapse%20执行时序图.png)
 
-建议重点展示以下组件在一次测试任务执行过程中的交互关系：
-* Test Engineer
-* Squash TM
-* TestSynapse Agent
-* GitLab
-* Workspace
-* Docker
-* Docker Runner / Playwright
 
 ### 6.2 Execution Sequence Description
 一次完整执行过程可以分为以下阶段：
@@ -526,15 +502,8 @@ Agent 统一收集执行结果，并通过接口异步反馈至 Squash TM。
 
 ### 7.1 Scheduling Design
 
-> **【Docker 动态调度设计图占位】**  
-> 此处放置 TestSynapse Docker 动态调度设计图。
+![TestSynapse Docker动态调度设计图](./screenshots/TestSynapse%20Docker动态调度设计图.png)
 
-该图建议重点展示：
-* 测试任务规模统计。
-* 阶梯式资源分配策略。
-* 最大并发容器数限制。
-* Docker Runner 创建与执行。
-* 执行结果汇总。
 
 TestSynapse 通过 Agent 对测试任务进行资源分配，并根据测试用例规模选择 Docker 执行容器数量。
 
