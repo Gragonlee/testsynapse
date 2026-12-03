@@ -17,6 +17,8 @@ SQUASH_URL = CONFIG["squash"]["url"].rstrip("/")
 SQUASH_TOKEN = CONFIG["squash"]["token"]
 ITERATION_ID = CONFIG["squash"]["iteration_id"]
 
+REPO_NAME = next(iter(CONFIG["repositories"]))
+REPO_INFO = CONFIG["repositories"][REPO_NAME]
 
 runner_cfg = CONFIG.get("runner", {})
 WORKSPACE_BASE = str(ROOT_DIR / runner_cfg.get("workspace_base", "workspaces"))

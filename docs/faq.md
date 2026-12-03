@@ -231,3 +231,74 @@ TestSynapse 支持基于 Docker 容器的并发执行机制。当一个测试计
 **核心原则：**
 
 测试用例应该关注业务验证本身，而不是依赖其他测试用例为自己准备执行条件。保持用例独立性，才能更好地发挥 Docker 并发执行的优势，提高执行稳定性，并减少由调度顺序和数据依赖引起的非业务性失败。
+
+### 8. TestSynapse 是否支持多人协同和多项目管理？
+
+**支持。TestSynapse 采用按项目配置、按项目部署 Agent 的方式，可以支持团队多人协同维护多个项目的自动化测试资产。**
+
+TestSynapse 通过配置文件中的 `repositories` 字典维护项目名称与 Git 仓库之间的映射关系。例如：
+
+```yaml
+squash:
+  url: ""
+  token: ""
+  poll_interval: 10
+  iteration_id:
+
+# 项目名称与 Git 仓库 URL 的映射字典
+repositories:
+  Demo:                  # 项目名称
+    git_url: ""
+    branch: "main"
+```
+
+在入口程序 `main.py` 中，TestSynapse 会通过：
+
+```python
+from testsynapse.utils.config import REPO_NAME
+```
+
+读取当前 Agent 配置的项目名称，并将其传递给 GitLab Agent 和 TestOrchestrator：
+
+```python
+target_repo = REPO_NAME
+scm_agent = GitLabAgent(repo_name=target_repo)
+tms_agent = SquashTMAgent()
+
+orchestrator = TestOrchestrator(
+    scm_agent=scm_agent,
+    tms_agent=tms_agent,
+    repo_name=target_repo
+)
+```
+
+这意味着：**每个 TestSynapse Agent 只关注配置指定的一个项目及其对应的 Git 仓库。**
+
+#### 团队协同方式
+
+例如，一个测试团队同时负责三个项目：
+
+| 项目 | 自动化代码仓库 | TestSynapse Agent |
+|---|---|---|
+| 项目 A | GitLab Repo A | Agent A |
+| 项目 B | GitLab Repo B | Agent B |
+| 项目 C | GitLab Repo C | Agent C |
+
+团队成员可以通过 GitLab 的代码协作机制共同维护各项目的自动化测试代码；通过 Squash TM 统一维护业务测试用例、测试计划和执行记录。
+
+每个项目部署一个对应的 TestSynapse Agent，分别负责该项目的自动化资产同步、任务发现、执行调度和结果反馈。
+
+#### 这种方式有什么好处？
+
+- **职责隔离**：每个 Agent 只负责一个项目，避免不同项目的自动化资产和执行任务相互干扰。
+- **团队协作**：多人可以通过 GitLab 的分支、合并请求等机制共同维护自动化代码。
+- **统一管理**：多个项目的业务测试资产仍然可以集中在 Squash TM 中管理。
+- **独立扩展**：可以根据不同项目的执行需求，独立部署和调整对应的 Agent 及执行资源。
+
+**核心设计原则：**
+
+TestSynapse 不要求团队成员各自维护一套测试管理系统，也不要求每个人单独维护一套自动化执行平台。
+
+GitLab 负责团队协同维护自动化代码，Squash TM 负责统一管理测试资产，TestSynapse Agent 则按项目连接两者，完成自动化测试的同步与执行。
+
+> 注：以上描述的是按项目部署 Agent 的协同模式。具体部署时，需要为各 Agent 配置正确的项目名称、仓库映射及相应的 Squash TM 配置，并合理规划执行资源。

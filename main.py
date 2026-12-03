@@ -5,6 +5,7 @@ from testsynapse.agents.gitlab_agent import GitLabAgent
 from testsynapse.agents.squash_agent import SquashTMAgent
 from testsynapse.core.orchestrator import TestOrchestrator
 from testsynapse.utils.logger import logger
+from testsynapse.utils.config import REPO_NAME
 
 
 def background_sync_worker(orchestrator: TestOrchestrator, interval_minutes: int = 15):
@@ -20,7 +21,7 @@ def background_sync_worker(orchestrator: TestOrchestrator, interval_minutes: int
 
 
 if __name__ == "__main__":
-    target_repo = "log-audit-and-analysis-system"
+    target_repo = REPO_NAME
     scm_agent = GitLabAgent(repo_name=target_repo)
     tms_agent = SquashTMAgent()
 
