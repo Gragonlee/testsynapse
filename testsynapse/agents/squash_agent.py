@@ -22,7 +22,8 @@ class SquashTMAgent(BaseTMSAgent):
             try:
                 response = session.get(f"{projects_url}?page={page}&size=50", timeout=10)
                 if response.status_code != 200:
-                    logger.error(f"[SquashAgent] Failed to retrieve the project list: HTTP {response.status_code} - {response.text}")
+                    logger.error(
+                        f"[SquashAgent] Failed to retrieve the project list: HTTP {response.status_code} - {response.text}")
                     break
 
                 data = response.json()
@@ -30,7 +31,8 @@ class SquashTMAgent(BaseTMSAgent):
 
                 for proj in projects:
                     if proj.get("name") == repo_name:
-                        logger.info(f"[SquashAgent] Found a matching Squash project: {repo_name} (ID: {proj.get('id')})")
+                        logger.info(
+                            f"[SquashAgent] Found a matching Squash project: {repo_name} (ID: {proj.get('id')})")
                         return proj.get("id")
 
                 page_info = data.get("page", {})
@@ -57,7 +59,8 @@ class SquashTMAgent(BaseTMSAgent):
                 logger.info(f"[SquashAgent] Successfully created the Squash project: {repo_name} (ID: {proj_id})")
                 return proj_id
             else:
-                logger.error(f"[SquashAgent] Failed to create the project: HTTP {response.status_code} - {response.text}")
+                logger.error(
+                    f"[SquashAgent] Failed to create the project: HTTP {response.status_code} - {response.text}")
         except Exception as e:
             logger.error(f"[SquashAgent] Error to create project: {e}")
 
@@ -78,7 +81,8 @@ class SquashTMAgent(BaseTMSAgent):
         try:
             response = session.get(url, timeout=10)
             if response.status_code != 200:
-                logger.error(f"[SquashAgent] Failed to retrieve the project test case list: HTTP {response.status_code} - {response.text}")
+                logger.error(
+                    f"[SquashAgent] Failed to retrieve the project test case list: HTTP {response.status_code} - {response.text}")
                 return []
 
             data = response.json()
@@ -99,7 +103,8 @@ class SquashTMAgent(BaseTMSAgent):
         except Exception as e:
             logger.error(f"[SquashAgent] Error to retrieve test case: {e}")
 
-        logger.info(f"[SquashAgent] Successfully pulled {len(detailed_cases)} test case details from the Squash project [{repo_name}].")
+        logger.info(
+            f"[SquashAgent] Successfully pulled {len(detailed_cases)} test case details from the Squash project [{repo_name}].")
         return detailed_cases
 
     def update_test_case(self, existing_tc: dict, test_case_data: dict) -> bool:
@@ -123,7 +128,8 @@ class SquashTMAgent(BaseTMSAgent):
             try:
                 resp = session.patch(test_case_url, json=payload, timeout=10)
                 if resp.status_code not in (200, 204):
-                    logger.error(f"[SquashAgent] Failed to update test case name: HTTP {resp.status_code} - {resp.text}")
+                    logger.error(
+                        f"[SquashAgent] Failed to update test case name: HTTP {resp.status_code} - {resp.text}")
                     return False
                 logger.info(f"[SquashAgent] Test case name updated successfully: '{old_name}' -> '{new_name}'")
             except Exception as e:
@@ -148,9 +154,11 @@ class SquashTMAgent(BaseTMSAgent):
 
                     del_resp = session.delete(batch_del_url, timeout=10)
                     if del_resp.status_code in (200, 204):
-                        logger.info(f"[SquashAgent] Successfully batch cleared old steps for test case [ID: {tc_id}] with IDs: {ids_str}")
+                        logger.info(
+                            f"[SquashAgent] Successfully batch cleared old steps for test case [ID: {tc_id}] with IDs: {ids_str}")
                     else:
-                        logger.error(f"[SquashAgent] Failed to batch clear steps: HTTP {del_resp.status_code} - {del_resp.text}")
+                        logger.error(
+                            f"[SquashAgent] Failed to batch clear steps: HTTP {del_resp.status_code} - {del_resp.text}")
         except Exception as e:
             logger.warning(f"[SquashAgent] Exception occurred while clearing old steps: {e}")
 
@@ -164,11 +172,13 @@ class SquashTMAgent(BaseTMSAgent):
             try:
                 post_resp = session.post(steps_base_url, json=step_post_payload, timeout=10)
                 if post_resp.status_code not in (200, 201):
-                    logger.error(f"[SquashAgent] Failed to write steps: HTTP {post_resp.status_code} - {post_resp.text}")
+                    logger.error(
+                        f"[SquashAgent] Failed to write steps: HTTP {post_resp.status_code} - {post_resp.text}")
             except Exception as e:
                 logger.error(f"[SquashAgent] Exception occurred while writing steps: {e}")
 
-        logger.info(f"[SquashAgent] Successfully completed intelligent alignment for test case -> [{new_name}] (ID: {tc_id}) [Step count: {len(extracted_step_texts)}]")
+        logger.info(
+            f"[SquashAgent] Successfully completed intelligent alignment for test case -> [{new_name}] (ID: {tc_id}) [Step count: {len(extracted_step_texts)}]")
         return True
 
     def _get_or_create_folder_path(self, project_id: int, folder_parts: list) -> int:
@@ -185,9 +195,9 @@ class SquashTMAgent(BaseTMSAgent):
         current_parent_type = "project"
 
         for i in range(len(folder_parts)):
-            sub_path = tuple(folder_parts[:i+1])
+            sub_path = tuple(folder_parts[:i + 1])
             cache_key = (project_id, sub_path)
-            
+
             if cache_key in self._folder_cache:
                 current_parent_id = self._folder_cache[cache_key]
                 current_parent_type = "test-case-folder"
@@ -229,9 +239,11 @@ class SquashTMAgent(BaseTMSAgent):
                     create_resp = session.post(folder_api, json=payload, timeout=10)
                     if create_resp.status_code in (200, 201):
                         found_folder_id = create_resp.json().get("id")
-                        logger.info(f"[SquashAgent] Successfully created Squash directory: [{folder_name_clean}] (ID: {found_folder_id})")
+                        logger.info(
+                            f"[SquashAgent] Successfully created Squash directory: [{folder_name_clean}] (ID: {found_folder_id})")
                     else:
-                        logger.warning(f"[SquashAgent] Directory [{folder_name_clean}] already exists (412), re-verifying...")
+                        logger.warning(
+                            f"[SquashAgent] Directory [{folder_name_clean}] already exists (412), re-verifying...")
                         retry_resp = session.get(content_url, timeout=10)
                         if retry_resp.status_code == 200:
                             for item in retry_resp.json().get("_embedded", {}).get("content", []):
@@ -300,10 +312,12 @@ class SquashTMAgent(BaseTMSAgent):
         try:
             response = session.post(url, json=payload, timeout=10)
             if response.status_code in (200, 201):
-                logger.info(f"[SquashAgent] Successfully registered test case in Squash (including directory and steps) -> [{test_case_data.get('name')}]")
+                logger.info(
+                    f"[SquashAgent] Successfully registered test case in Squash (including directory and steps) -> [{test_case_data.get('name')}]")
                 return True
             else:
-                logger.error(f"[SquashAgent] Failed to register test case: HTTP {response.status_code} - {response.text}")
+                logger.error(
+                    f"[SquashAgent] Failed to register test case: HTTP {response.status_code} - {response.text}")
                 return False
         except Exception as e:
             logger.error(f"[SquashAgent] Exception occurred while registering test case: {e}")
@@ -325,9 +339,9 @@ class SquashTMAgent(BaseTMSAgent):
 
         params = {
             "page": 0,
-            "size": 50 
+            "size": 50
         }
-    
+
         try:
             while True:
                 response = session.get(url, params=params, timeout=10)
@@ -341,20 +355,23 @@ class SquashTMAgent(BaseTMSAgent):
                     page_info = data.get("page", {})
                     current_page = page_info.get("number", 0)
                     total_pages = page_info.get("totalPages", 1)
-                
-                    logger.info(f"[SquashAgent] Successfully retrieved page {current_page + 1}/{total_pages} for iteration [{iteration_id}], containing {len(items)} items.")
+
+                    logger.info(
+                        f"[SquashAgent] Successfully retrieved page {current_page + 1}/{total_pages} for iteration [{iteration_id}], containing {len(items)} items.")
 
                     if current_page + 1 >= total_pages or not items:
                         break
 
                     params["page"] += 1
                 else:
-                    logger.error(f"[SquashAgent] Failed to retrieve iteration test plan: HTTP {response.status_code} - {response.text}")
+                    logger.error(
+                        f"[SquashAgent] Failed to retrieve iteration test plan: HTTP {response.status_code} - {response.text}")
                     break
-                
-            logger.info(f"[SquashAgent] Test plan retrieval for iteration [{iteration_id}] completed, with a total of {len(all_test_plan_items)} test cases.")
+
+            logger.info(
+                f"[SquashAgent] Test plan retrieval for iteration [{iteration_id}] completed, with a total of {len(all_test_plan_items)} test cases.")
             return all_test_plan_items
-        
+
         except Exception as e:
             logger.error(f"[SquashAgent] Exception occurred while retrieving iteration test plan: {e}")
             return []
@@ -381,7 +398,8 @@ class SquashTMAgent(BaseTMSAgent):
                 logger.info(f"[SquashAgent] Successfully updated iteration [{iteration_id}] status to: {status}")
                 return True
             else:
-                logger.error(f"[SquashAgent] Failed to update iteration status: HTTP {response.status_code} - {response.text}")
+                logger.error(
+                    f"[SquashAgent] Failed to update iteration status: HTTP {response.status_code} - {response.text}")
                 return False
         except Exception as e:
             logger.error(f"[SquashAgent] Exception occurred while updating iteration status: {e}")
@@ -413,7 +431,8 @@ class SquashTMAgent(BaseTMSAgent):
             try:
                 response = session.get(f"{campaigns_url}?page={page}&size=50", timeout=10)
                 if response.status_code != 200:
-                    logger.error(f"[SquashAgent] Failed to retrieve Campaign list: HTTP {response.status_code} - {response.text}")
+                    logger.error(
+                        f"[SquashAgent] Failed to retrieve Campaign list: HTTP {response.status_code} - {response.text}")
                     break
 
                 data = response.json()
@@ -510,21 +529,25 @@ class SquashTMAgent(BaseTMSAgent):
                         iter_name = iter_detail.get("name") or "Iteration"
                         iter_description = iter_detail.get("description") or camp_description
 
-                        test_plan_resp = session.get(f"{SQUASH_URL}/api/rest/latest/iterations/{iter_id}/test-plan", timeout=10)
+                        test_plan_resp = session.get(f"{SQUASH_URL}/api/rest/latest/iterations/{iter_id}/test-plan",
+                                                     timeout=10)
                         test_plan_items = []
                         if test_plan_resp.status_code == 200:
                             test_plan_data = test_plan_resp.json()
                             test_plan_items = test_plan_data.get("_embedded", {}).get("test-plan", [])
 
                         if not test_plan_items:
-                            logger.info(f"[SquashAgent] Iteration [{iter_id}] ({iter_name}) has an empty test plan, skipping.")
+                            logger.info(
+                                f"[SquashAgent] Iteration [{iter_id}] ({iter_name}) has an empty test plan, skipping.")
                             continue
 
-                        logger.info(f"[SquashAgent] Successfully retrieved test plan for iteration [{iter_id}], with a total of {len(test_plan_items)} test cases.")
+                        logger.info(
+                            f"[SquashAgent] Successfully retrieved test plan for iteration [{iter_id}], with a total of {len(test_plan_items)} test cases.")
 
                         task_full_name = f"{camp_name} -> {iter_name}"
 
-                        exec_time_match = re.search(r"EXEC_TIME:\s*([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})", iter_description)
+                        exec_time_match = re.search(
+                            r"EXEC_TIME:\s*([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})", iter_description)
                         if exec_time_match:
                             try:
                                 exec_time = datetime.fromisoformat(exec_time_match.group(1))
@@ -562,7 +585,8 @@ class SquashTMAgent(BaseTMSAgent):
                 break
 
         scheduled_tasks.sort(key=lambda x: x["exec_time"])
-        logger.info(f"[SquashAgent] Scanning Iteration tasks, immediate tasks: {ready_tasks}, scheduled tasks: {scheduled_tasks}")
+        logger.info(
+            f"[SquashAgent] Scanning Iteration tasks, immediate tasks: {ready_tasks}, scheduled tasks: {scheduled_tasks}")
 
         return {
             "ready": ready_tasks,

@@ -407,8 +407,15 @@ class TestOrchestrator:
             if res and res.get("status") == "ERROR":
                 res["status"] = "FAILURE"
 
-        has_error = any(x and x["status"] == "ERROR" for x in execution_results)
-        has_failure = any(x and x["status"] == "FAILURE" for x in execution_results)
+        has_error = any(
+            x and x.get("status") == "ERROR"
+            for x in execution_results
+        )
+
+        has_failure = any(
+            x and x.get("status") == "FAILURE"
+            for x in execution_results
+        )
         suite_status = "FAILURE" if (has_error or has_failure) else "SUCCESS"
         suite_end = now_string()
 

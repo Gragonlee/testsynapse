@@ -2,6 +2,8 @@
 - [简体中文](README.zh-CN.md) | [English](README.md)
 - [User Guide](docs/user-guide.md)
 - [Architecture](docs/architecture.md)
+- [Framework Extension Guide](docs/framework-extension-guide.md)
+- [CHANGELOG](docs/CHANGELOG.md)
 - [FAQ](docs/faq.md)
 
 
@@ -11,7 +13,9 @@
 
 TestSynapse 是一个测试计划驱动型自动化测试执行编排平台。
 
-它通过整合 Squash TM、GitLab、Python Agent、Docker 与 Playwright，建立从业务测试资产管理、自动化代码同步、测试任务调度，到容器化并行执行和结果反馈的完整链路。
+它通过整合 Squash TM、GitLab、Python Agent、Docker 与多种自动化测试框架，建立从业务测试资产管理、自动化代码同步、测试任务调度，到容器化并行执行和结果反馈的完整链路。
+
+TestSynapse 采用可扩展的多框架适配架构，目前支持 Pytest 和 Robot Framework。通过框架检测、测试资产解析、执行器及结果解析器等组件，将不同自动化测试框架接入统一的测试执行编排流程。
 
 TestSynapse 不替代现有测试管理平台或自动化测试框架，而是在两者之间构建独立的自动化执行编排基础设施。
 
@@ -111,13 +115,13 @@ TestSynapse 定位于自动化测试执行基础设施领域，重点解决测�
 从整体职责来看，自动化测试体系可以划分为六个层次：
 
 | Architecture Layer | Core Responsibility | Typical Components |
-| :--- | :--- | :--- |
-| Quality Operations | 质量度量与持续改进 | 质量分析、统计与运营 |
-| Result Feedback | 执行状态、日志、报告与结果管理 | Squash TM |
-| Execution Infrastructure | 执行环境、资源隔离与并发能力 | Docker |
+| :--- | :--- |:------------------|
+| Quality Operations | 质量度量与持续改进 | 质量分析、统计与运营        |
+| Result Feedback | 执行状态、日志、报告与结果管理 | Squash TM         |
+| Execution Infrastructure | 执行环境、资源隔离与并发能力 | Docker            |
 | Execution Orchestration | 任务监听、计划解析、执行调度 | TestSynapse Agent |
-| Automation Capability | 自动化框架、测试逻辑及断言 | Playwright、Pytest |
-| Test Management | 业务用例、测试计划与测试任务 | Squash TM |
+| Automation Capability | 自动化框架、测试逻辑及断言 |Pytest、Robot Framework                   |
+| Test Management | 业务用例、测试计划与测试任务 | Squash TM         |
 
 TestSynapse 重点连接测试管理层、自动化能力层、执行编排层、执行基础设施层与结果反馈层。
 
@@ -128,7 +132,7 @@ TestSynapse 重点连接测试管理层、自动化能力层、执行编排层�
 * 执行基础设施由 Docker Runner 提供。
 * 结果反馈通过 Agent 与 Squash TM 之间的集成完成。
 
-TestSynapse 不替代 Playwright、Pytest 等自动化测试框架，也不要求团队重新建设已有的自动化测试资产。
+TestSynapse 不替代现有自动化测试框架，也不要求团队重新建设已有的自动化测试资产。不同框架通过独立的适配组件接入统一的执行编排流程。
 
 ### 2.2 Technology Stack
 
@@ -139,7 +143,8 @@ TestSynapse 不替代 Playwright、Pytest 等自动化测试框架，也不要�
 | Orchestration | Python Agent | 资产同步、任务轮询、解析、调度及结果汇总 |
 | Code Workspace | Local Git Workspace | 本地代码复用与增量同步 |
 | Execution Runtime | Docker | 容器化执行环境与资源隔离 |
-| Automation Framework | Playwright | Web UI 自动化测试执行 |
+| Automation Framework | Pytest / Robot Framework | 自动化测试用例组织与执行 |
+| Framework Adapter | Detector / Source Parser / Executor / Result Parser | 框架识别、测试资产解析、用例执行及结果解析 |
 | Test Step Description | Allure Steps | 自动化测试业务步骤描述 |
 | Result Reporting | TXT / HTML | 执行输出与结构化测试报告 |
 
@@ -158,7 +163,8 @@ TestSynapse 不替代 Playwright、Pytest 等自动化测试框架，也不要�
 * **TestSynapse Agent**：自动化资产同步与执行编排中心。
 * **Workspace**：本地自动化代码工作区。
 * **Docker Runner**：容器化测试执行单元。
-* **Playwright**：自动化测试执行框架。
+* **Framework Adapters**：负责不同自动化测试框架的识别、测试资产解析、执行及结果解析。
+* **Pytest / Robot Framework**：当前支持的自动化测试框架。
 
 ### 3.2 Architecture Layers
 
@@ -188,12 +194,16 @@ TestSynapse 不替代 Playwright、Pytest 等自动化测试框架，也不要�
 * 执行结果收集与反馈。
 
 #### Execution Layer
-由 Docker Runner 与 Playwright 承担，负责：
-* 创建执行容器。
-* 准备自动化测试运行环境。
-* 执行 Playwright 自动化测试。
-* 生成测试执行结果。
+由 Docker Runner 与 Framework Adapter 共同承担，负责：
+
+* 创建隔离的执行容器。
+* 准备对应自动化测试框架的运行环境。
+* 根据框架类型调用对应的 Executor。
+* 执行选定的自动化测试用例。
+* 生成框架原生测试报告及执行输出。
 * 结束后清理瞬态容器。
+
+目前支持 Pytest 和 Robot Framework 两种执行方式。
 
 #### Result Feedback Layer
 由 Agent 与 Squash TM 共同完成，负责：
@@ -248,9 +258,28 @@ TestSynapse Agent
      |
      v
 Docker Runner
-     |
-     v
-Playwright Execution
+    |
+    v
+Framework Detector
+    |
+    v
+Framework Adapter
+    |
+    +-------------------+
+    |                   |
+    v                   v
+Pytest Executor    Robot Executor
+    |                   |
+    +-------------------+
+            |
+            v
+     Execution Results
+            |
+            v
+      Result Parser
+            |
+            v
+     Unified Result
      |
      v
 Execution Results
@@ -267,6 +296,12 @@ Squash TM
 ```
 
 两条链路分别解决自动化资产准备和测试任务执行问题，共同构成 TestSynapse 的核心运行机制。
+
+TestSynapse 通过 Framework Adapter 屏蔽不同自动化测试框架之间的实现差异。
+
+不同框架拥有独立的 Source Parser、Executor 和 Result Parser，并通过统一的接口与 Agent 主流程交互。
+
+这种设计使新增自动化测试框架时，无需修改核心任务调度和执行编排逻辑。
 
 ---
 
@@ -537,6 +572,12 @@ runner:
   workspace_base: "workspaces"
   reports_base: "reports"
   docker_image: "longgerlee/testsynapse-runner:latest"
+  framework: null                 # 可选：pytest / robot；留空时自动检测当前项目
+  framework_options:
+    pytest:
+      test_dir: "tests"
+    robot:
+      test_dir: "auto" # 或者指定 test_dir: "Testsuites"
   max_concurrent_containers: 4
 
   concurrency_tiers:

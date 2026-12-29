@@ -2,6 +2,7 @@
 - [简体中文](README.zh-CN.md) | [English](README.md)
 - [User Guide](docs/user-guide.md)
 - [Architecture](docs/architecture.md)
+- [Framework Extension Guide](docs/framework-extension-guide.md)
 - [FAQ](docs/faq.md)
 
 
@@ -9,7 +10,7 @@
 
 **Test Plan-Driven Automation Execution Orchestration Platform**
 
-TestSynapse connects test management with automated test execution. It uses a Python-based orchestration agent to retrieve test tasks from Squash TM, synchronize automation code from GitLab, execute Playwright tests in isolated Docker containers, and report execution results back to the test management platform.
+TestSynapse connects test management with automated test execution. It uses a Python-based orchestration agent to retrieve test tasks from Squash TM, synchronize automation code from GitLab, execute automated tests using different supported frameworks in isolated Docker containers, and report execution results back to the test management platform.
 
 > Turn test plans into executable automation workflows.
 
@@ -110,7 +111,7 @@ Containers are removed after execution, helping keep the host environment clean 
 * Keep automation implementation under version control.
 
 ### Docker-Based Dynamic Parallel Execution
-* Execute Playwright tests in isolated Docker containers.
+* Execute automated tests using supported frameworks in isolated Docker containers.
 * Allocate containers based on configurable test-count tiers.
 * Enforce a maximum concurrent container limit.
 * Clean up disposable containers after execution.
@@ -136,6 +137,47 @@ Suitable for dedicated QA servers and self-hosted Linux infrastructure.
 
 ---
 
+## Multi-Framework Support
+
+TestSynapse is designed with an extensible multi-framework architecture. It does not replace existing automation testing frameworks. Instead, it provides a unified orchestration layer that integrates different frameworks into a centralized test plan execution workflow.
+
+### Currently Supported Frameworks
+
+| Framework | Status | Description |
+|---|---|---|
+| Pytest | Supported | Supports Python-based automated testing, including Selenium, Playwright, and other testing libraries integrated with Pytest. |
+| Robot Framework | Supported | Supports keyword-driven automation testing and Robot Framework libraries. |
+
+### Extensible Architecture
+
+Different automation frameworks have different test case structures, execution commands, and reporting formats.
+
+TestSynapse isolates these differences through framework-specific adapters:
+
+- **Detector** — Identifies the automation framework used by a test project.
+- **Source Parser** — Discovers automated test cases from the project source code and extracts relevant metadata.
+- **Executor** — Executes selected test cases using the corresponding framework.
+- **Result Parser** — Parses framework-specific execution results and converts them into the unified TestSynapse result structure.
+
+The framework-specific components are independent of the central orchestration workflow.
+
+This means developers can integrate additional automation frameworks without redesigning the core orchestration mechanism.
+
+### Planned Extension Possibilities
+
+The architecture can be extended to support other automation ecosystems, depending on actual project requirements:
+
+- Behave
+- JUnit
+- TestNG
+- Other custom automation frameworks
+
+These are potential extension directions, not currently implemented integrations.
+
+**The goal is not to support every automation framework out of the box, but to provide a consistent way to integrate different frameworks into one test orchestration platform.**
+
+---
+
 ## Architecture
 
 TestSynapse consists of several cooperating components:
@@ -143,7 +185,7 @@ TestSynapse consists of several cooperating components:
 * **GitLab**: Automation code repository.
 * **TestSynapse Agent**: Task polling, reference resolution, code synchronization, execution orchestration, and result reporting.
 * **Docker Runner**: Isolated execution environment.
-* **Playwright**: Browser automation framework.
+* **Playwright**: Framework Adapters: Framework-specific test discovery, execution, and result parsing.
 
 * Overall Architecture
 * Business Workflow
@@ -163,7 +205,7 @@ A typical execution workflow looks like this:
 3. The Agent reads the Automated Reference field to resolve the corresponding repository, test file, and test function.
 4. Automation code is synchronized from GitLab.
 5. The Agent determines the container count based on the configured concurrency tiers and maximum limit.
-6. Playwright tests are executed in isolated Docker containers.
+6. Selected automated tests are executed using the corresponding framework in isolated Docker containers.
 7. The Agent collects execution results and generates TXT and HTML reports.
 8. Execution feedback is asynchronously synchronized back to Squash TM.
 
@@ -181,6 +223,12 @@ runner:
   workspace_base: "workspaces"
   reports_base: "reports"
   docker_image: "longgerlee/testsynapse-runner:latest"
+  framework: null                 # 可选：pytest / robot；留空时自动检测当前项目
+  framework_options:
+    pytest:
+      test_dir: "tests"
+    robot:
+      test_dir: "auto" # 或者指定 test_dir: "Testsuites"
   max_concurrent_containers: 4
 
   concurrency_tiers:
@@ -254,12 +302,17 @@ TestSynapse/
 │   ├── services/
 │   └── utils/
 │
+├── framework/
+│   ├── pytest/
+│   └── robot/
+│ 
 ├── workspaces/
 ├── logs/
 └── docs/
     ├── architecture.md
     ├── faq.md
     ├── user-guide.md
+    ├── framework-extension-guide.md
     └── screenshots/
 ```
 

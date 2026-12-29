@@ -10,10 +10,38 @@ echo "   TestSynapse Agent One-click installation and deployment script"
 echo "======================================================================="
 
 
+# ==========================================================
+# Proxy configuration
+# ==========================================================
+
+# 如果外部已经设置代理，则直接使用
+# 如果没有设置，则保持为空
+PROXY_URL="${PROXY_URL:-${https_proxy:-${HTTPS_PROXY:-}}}"
+
+if [ -n "${PROXY_URL}" ]; then
+  export http_proxy="${PROXY_URL}"
+  export https_proxy="${PROXY_URL}"
+  export HTTP_PROXY="${PROXY_URL}"
+  export HTTPS_PROXY="${PROXY_URL}"
+
+  echo "[+] Proxy enabled: ${PROXY_URL}"
+else
+  echo "[+] No proxy configured."
+fi
+
+
 if [ "$EUID" -ne 0 ]; then
   echo "[-] Please run this script with root privileges. (例如: sudo bash install.sh)"
   exit 1
 fi
+
+
+# ==========================================================
+# Detect project directory
+# ==========================================================
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "[+] TestSynapse project root directory detected: ${PROJECT_DIR}"
 
 uninstall_agent() {
   echo "======================================================================="
@@ -46,9 +74,31 @@ if [ "${1:-}" = "--uninstall" ] || [ "${1:-}" = "uninstall" ]; then
   uninstall_agent
 fi
 
+# ==========================================================
+# Install TestSynapse Agent Python dependencies
+# ==========================================================
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-echo "[+] TestSynapse project root directory detected: ${PROJECT_DIR}"
+echo "[+] Setting up Python virtual environment..."
+
+if [ ! -f "${PROJECT_DIR}/requirements.txt" ]; then
+    echo "[-] requirements.txt not found in ${PROJECT_DIR}"
+    exit 1
+fi
+
+VENV_DIR="${PROJECT_DIR}/venv"
+
+apt-get install -y python3-venv python3-pip
+
+if [ ! -d "${VENV_DIR}" ]; then
+    python3 -m venv "${VENV_DIR}"
+fi
+
+"${VENV_DIR}/bin/pip" install --upgrade pip
+
+"${VENV_DIR}/bin/pip" install \
+    -r "${PROJECT_DIR}/requirements.txt"
+
+echo "[+] Python dependencies installed successfully!"
 
 echo "[+] Checking the Docker environment..."
 if ! command -v docker &> /dev/null; then
@@ -59,7 +109,7 @@ if ! command -v docker &> /dev/null; then
 
   mkdir -p /etc/apt/keyrings
   curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
- 
+
   echo \
     "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
     $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
@@ -75,22 +125,41 @@ fi
 echo "[+] Preparing the Docker image for test execution (${DOCKER_IMAGE})..."
 
 
-if docker pull "${DOCKER_IMAGE}" >/dev/null 2>&1; then
-  echo "[+] Successfully pulled the latest image from the image registry: ${DOCKER_IMAGE}"
-else
-  echo "[!] Failed to pull image from the registry (possibly due to no network connection or non-existent image); falling back to building locally using the Dockerfile..."
-  if [ -f "${PROJECT_DIR}/Dockerfile" ]; then
-    
-    #  If a proxy is configured, uncomment the following lines and fill in the proxy address correctly.
-    # docker build --build-arg http_proxy="http://ip:port" --build-arg https_proxy="ip:port" -t "${DOCKER_IMAGE}" .
-    docker build -t "${DOCKER_IMAGE}" -f "${PROJECT_DIR}/Dockerfile" "${PROJECT_DIR}"
-    echo "[+] Local image build successful!"
-  else
-    echo "[-] Error: Local Dockerfile (${PROJECT_DIR}/Dockerfile) not found. Unable to build image!"
-    exit 1
-  fi
+# 是否强制使用本地 Dockerfile 构建
+FORCE_BUILD=false
+
+if [ "${1:-}" = "--build" ]; then
+  FORCE_BUILD=true
 fi
 
+echo "[+] Preparing the Docker image for test execution (${DOCKER_IMAGE})..."
+
+if [ "${FORCE_BUILD}" = true ]; then
+  echo "[+] --build specified. Skipping image pull, building locally..."
+elif docker pull "${DOCKER_IMAGE}" >/dev/null 2>&1; then
+  echo "[+] Successfully pulled the latest image from the image registry: ${DOCKER_IMAGE}"
+else
+  echo "[!] Failed to pull image from registry. Falling back to local build..."
+  FORCE_BUILD=true
+fi
+
+if [ "${FORCE_BUILD}" = true ]; then
+  if [ -n "${PROXY_URL}" ]; then
+    docker build \
+      --build-arg HTTP_PROXY="${PROXY_URL}" \
+      --build-arg HTTPS_PROXY="${PROXY_URL}" \
+      --build-arg http_proxy="${PROXY_URL}" \
+      --build-arg https_proxy="${PROXY_URL}" \
+      -t "${DOCKER_IMAGE}" \
+      -f "${PROJECT_DIR}/Dockerfile" \
+      "${PROJECT_DIR}"
+  else
+    docker build \
+      -t "${DOCKER_IMAGE}" \
+      -f "${PROJECT_DIR}/Dockerfile" \
+      "${PROJECT_DIR}"
+  fi
+fi
 
 SERVICE_FILE="/etc/systemd/system/testsynapse.service"
 echo "[+] Configuring Systemd service to ${SERVICE_FILE}..."
@@ -106,7 +175,7 @@ Type=simple
 User=root
 Group=root
 WorkingDirectory=${PROJECT_DIR}
-ExecStart=/usr/bin/python3 ${PROJECT_DIR}/main.py
+ExecStart=${VENV_DIR}/bin/python ${PROJECT_DIR}/main.py
 Restart=always
 RestartSec=10
 StandardOutput=journal

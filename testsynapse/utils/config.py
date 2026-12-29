@@ -24,7 +24,8 @@ runner_cfg = CONFIG.get("runner", {})
 WORKSPACE_BASE = str(ROOT_DIR / runner_cfg.get("workspace_base", "workspaces"))
 REPORT_BASE = str(ROOT_DIR / runner_cfg.get("reports_base", "reports"))
 DOCKER_IMAGE = runner_cfg.get("docker_image", "squash-playwright-runner:latest")
-
+FRAMEWORK = runner_cfg.get("framework")  # Optional: pytest / robot; empty means auto-detect
+FRAMEWORK_OPTIONS = runner_cfg.get("framework_options", {})
 AGENT_VERSION = CONFIG.get("agent", {}).get("version", "0.3.0")
 
 

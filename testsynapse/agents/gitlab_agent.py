@@ -4,6 +4,9 @@ import json
 from testsynapse.agents.base import BaseSCMAgent
 from testsynapse.clients.git_client import sync_repository
 from testsynapse.utils.logger import logger
+from testsynapse.framework.detector import Detector
+from testsynapse.framework.robot.source_parser import RobotSourceParser
+from testsynapse.framework.pytest.source_parser import PytestSourceParser
 
 class GitLabAgent(BaseSCMAgent):
     def __init__(self, repo_name: str, state_file: str = ".sync_state.json"):
@@ -87,62 +90,48 @@ class GitLabAgent(BaseSCMAgent):
             logger.info(f"[GitLabAgent] Repository [{repo_name}] has no code changes since the last synchronization. Skipping scan and sync.")
             return []
 
-        tests_dir = os.path.join(repo_dir, "tests")
         discovered_cases = []
+        try:
+            # 1. 识别自动化框架
+            framework = Detector().detect(project_path=repo_dir)
 
-        if not os.path.exists(tests_dir):
-            logger.warning(f"[GitLabAgent] Directory not found in the repository: {tests_dir}")
-            return discovered_cases
+            logger.info(
+                f"[GitLabAgent] Detected automation framework: {framework}"
+            )
 
-        for root, _, files in os.walk(tests_dir):
-            for file in files:
-                if file.endswith(".py") and (file.startswith("test_") or file.endswith("_test.py")):
-                    file_path_abs = os.path.join(root, file)
-                    rel_path = os.path.relpath(file_path_abs, tests_dir)
+            # 2. 根据框架调用对应的源码解析器
+            if framework == "pytest":
 
-                    dir_path_rel = os.path.dirname(rel_path)
-                    folder_path_parts = [p for p in dir_path_rel.split(os.sep) if p]
+                parser = PytestSourceParser()
 
-                    try:
-                        with open(file_path_abs, "r", encoding="utf-8") as f:
-                            file_content = f.read()
-                            tree = ast.parse(file_content, filename=file)
+            elif framework == "robot":
 
-                        for node in ast.walk(tree):
-                            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
-                                docstring = ast.get_docstring(node)
-                                case_name = docstring.strip().split("\n")[0] if docstring else node.name
+                parser = RobotSourceParser()
 
-                                full_rel_path = os.path.relpath(file_path_abs, repo_dir)
-                                automated_ref = f"{repo_name}/{full_rel_path}#{node.name}"
+            else:
+                logger.warning(
+                    f"[GitLabAgent] Unsupported automation framework: {framework}"
+                )
+                self.update_repository_state(repo_dir)
+                return discovered_cases
 
-                                allure_steps = []
-                                for sub_node in ast.walk(node):
-                                    if isinstance(sub_node, ast.With):
-                                        for item in sub_node.items:
-                                            context_expr = item.context_expr
-                                            if (isinstance(context_expr, ast.Call) and
-                                                    isinstance(context_expr.func, ast.Attribute) and
-                                                    context_expr.func.attr == "step" and
-                                                    context_expr.args):
-                                                arg = context_expr.args[0]
-                                                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                                                    allure_steps.append(arg.value)
-                                                elif isinstance(arg, ast.Str):
-                                                    allure_steps.append(arg.s)
+            # 3. 执行源码扫描
+            discovered_cases = parser.scan_test_cases(
+                repo_dir=repo_dir,
+                repo_name=repo_name
+            )
 
-                                discovered_cases.append({
-                                    "name": case_name,
-                                    "reference": f"{node.name.upper()}",
-                                    "automated_test_reference": automated_ref,
-                                    "description": docstring or "Auto-synced by TestSynapse",
-                                    "folder_path": folder_path_parts,
-                                    "steps": allure_steps
-                                })
-                    except Exception as e:
-                        logger.error(f"[GitLabAgent AST] Failed to parse file {file_path_abs}: {e}")
+            # 4. 更新仓库状态
+            self.update_repository_state(repo_dir)
 
-        self.update_repository_state(repo_dir)
+        except Exception as e:
+            logger.error(
+                f"[GitLabAgent] Test case scanning failed: {e}"
+            )
 
-        logger.info(f"[GitLabAgent] Static scan completed. Discovered {len(discovered_cases)} test cases.")
+        logger.info(
+            f"[GitLabAgent] Static scan completed. "
+            f"Discovered {len(discovered_cases)} test cases."
+        )
+
         return discovered_cases

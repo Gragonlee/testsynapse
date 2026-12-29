@@ -14,6 +14,12 @@ runner:
   workspace_base: "workspaces"     # 相对项目根目录
   reports_base: "reports"         # 相对项目根目录
   docker_image: "longgerlee/testsynapse-runner:latest"
+  framework: null                 # 可选：pytest / robot；留空时自动检测当前项目
+  framework_options:
+    pytest:
+      test_dir: "tests"
+    robot:
+      test_dir: "auto" # 或者指定 test_dir: "Testsuites"
   max_concurrent_containers: 4    # 硬顶上限
   # 💡 动态并发阶梯区间策略（格式：最大用例数 -> 启动容器数）
   # 含义：用例数 <= 50 时起 1 个容器；<= 100 时起 2 个；<= 150 时起 3 个；超过则受限于 max_concurrent_containers
